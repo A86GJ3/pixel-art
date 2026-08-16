@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelArt — 把插圖轉成點陣圖風格</title>
+<meta name="description" content="在瀏覽器裡把插圖轉成點陣圖風格。九種取樣演算法、自適應調色盤、硬邊透明。圖片不會離開你的裝置。">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#E6888E">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%23fff'/><rect x='2' y='2' width='6' height='6' fill='%23E6888E'/><rect x='8' y='8' width='6' height='6' fill='%23E6888E'/></svg>">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wordmark">
+    <span class="wordmark__mark" aria-hidden="true">
+      <span></span><span></span><span></span><span></span>
+    </span>
+    <span class="wordmark__text">PixelArt</span>
+    <span class="wordmark__by">A86GJ3</span>
+  </div>
+  <p class="tagline" data-i18n="tagline">把插圖轉成點陣圖風格</p>
+  <nav class="langswitch" aria-label="Language"></nav>
+</header>
+
+<main class="shell">
+
+  <!-- ============================ 舞台 ============================ -->
+  <section class="stage" aria-label="Preview">
+
+    <div class="dropzone" id="dropzone">
+      <input type="file" id="file" accept="image/*" hidden>
+      <div class="dropzone__inner">
+        <span class="dropzone__glyph" aria-hidden="true">
+          <span></span><span></span><span></span>
+          <span></span><span></span><span></span>
+          <span></span><span></span><span></span>
+        </span>
+        <p class="dropzone__title" data-i18n="dropTitle">拖曳圖片到這裡</p>
+        <p class="dropzone__hint" data-i18n="dropHint">或點擊選擇檔案 · 也可以直接貼上</p>
+        <p class="dropzone__formats mono" data-i18n="dropFormats">PNG · JPG · WEBP · GIF</p>
+      </div>
+    </div>
+
+    <div class="viewer" id="viewer" hidden>
+      <div class="viewer__frame" id="frame">
+        <canvas id="canvasResult" class="viewer__canvas"></canvas>
+        <canvas id="canvasSource" class="viewer__canvas viewer__canvas--source"></canvas>
+
+        <!-- 對照拉桿：本工具的核心互動，用來比較九種取樣演算法的差異 -->
+        <div class="wipe" id="wipe">
+          <input type="range" id="wipeRange" class="wipe__range" min="0" max="100" value="50"
+                 aria-label="Compare original and result">
+          <div class="wipe__line" aria-hidden="true"><span class="wipe__grip"></span></div>
+        </div>
+
+        <div class="viewer__badge viewer__badge--left mono" data-i18n="compareLeft">原圖</div>
+        <div class="viewer__badge viewer__badge--right mono" data-i18n="compareRight">結果</div>
+
+        <div class="busy" id="busy" hidden>
+          <div class="busy__bar"><span id="busyFill"></span></div>
+          <p class="busy__text mono" data-i18n="processing">處理中</p>
+        </div>
+      </div>
+
+      <p class="readout mono" id="readout"></p>
+    </div>
+
+    <p class="alert" id="alert" role="alert" hidden></p>
+  </section>
+
+  <!-- ============================ 控制列 ============================ -->
+  <form class="rail" id="rail" autocomplete="off">
+
+    <fieldset class="group">
+      <legend class="group__title" data-i18n="sectionImage">圖片</legend>
+      <button type="button" class="btn btn--ghost btn--block" id="replace" data-i18n="replace">換一張</button>
+      <p class="filename mono" id="filename">—</p>
+    </fieldset>
+
+    <fieldset class="group">
+      <legend class="group__title" data-i18n="sectionGrid">網格</legend>
+      <div class="field">
+        <div class="field__head">
+          <label for="pixelSize" data-i18n="pixelSize">像素大小</label>
+          <output class="mono" id="pixelSizeOut">8</output>
+        </div>
+        <input type="range" id="pixelSize" min="1" max="64" step="1" value="8">
+      </div>
+    </fieldset>
+
+    <fieldset class="group">
+      <legend class="group__title" data-i18n="sectionSampling">取樣</legend>
+      <div class="field">
+        <label class="sr-only" for="sampling" data-i18n="sampling">取樣方式</label>
+        <select id="sampling"></select>
+        <p class="note" id="samplingHint"></p>
+      </div>
+    </fieldset>
+
+    <fieldset class="group">
+      <legend class="group__title" data-i18n="sectionPalette">調色盤</legend>
+      <div class="field">
+        <label class="sr-only" for="palette" data-i18n="palette">調色盤</label>
+        <select id="palette"></select>
+        <p class="note" id="paletteHint"></p>
+      </div>
+
+      <div class="field" id="fieldLevels">
+        <div class="field__head">
+          <label for="colorLevels" data-i18n="colorLevels">色階數</label>
+          <output class="mono" id="colorLevelsOut">256</output>
+        </div>
+        <input type="range" id="colorLevels" min="2" max="256" step="1" value="256">
+      </div>
+
+      <div class="field" id="fieldPaletteSize" hidden>
+        <div class="field__head">
+          <label for="paletteSize" data-i18n="paletteSize">調色盤色數</label>
+          <output class="mono" id="paletteSizeOut">8</output>
+        </div>
+        <input type="range" id="paletteSize" min="2" max="256" step="1" value="8">
+      </div>
+    </fieldset>
+
+    <fieldset class="group">
+      <legend class="group__title" data-i18n="sectionOutput">輸出</legend>
+
+      <label class="check">
+        <input type="checkbox" id="hardAlpha" checked>
+        <span class="check__box" aria-hidden="true"></span>
+        <span class="check__label" data-i18n="hardAlpha">硬邊透明</span>
+      </label>
+
+      <div class="field" id="fieldCutoff">
+        <div class="field__head">
+          <label for="alphaCutoff" data-i18n="alphaCutoff">透明臨界值</label>
+          <output class="mono" id="alphaCutoffOut">128</output>
+        </div>
+        <input type="range" id="alphaCutoff" min="1" max="255" step="1" value="128">
+      </div>
+
+      <label class="check">
+        <input type="checkbox" id="downscale">
+        <span class="check__box" aria-hidden="true"></span>
+        <span class="check__label" data-i18n="downscale">縮小輸出</span>
+      </label>
+      <p class="note" data-i18n="downscaleHint">一格輸出成一個像素，直接存成小尺寸圖檔</p>
+    </fieldset>
+
+    <div class="actions">
+      <button type="button" class="btn btn--ghost" id="reset" data-i18n="reset">重設</button>
+      <button type="button" class="btn btn--solid" id="save" data-i18n="save">下載 PNG</button>
+    </div>
+  </form>
+</main>
+
+<footer class="foot">
+  <p class="mono">圖片只在你的瀏覽器裡處理，不會上傳到任何伺服器。</p>
+</footer>
+
+<script src="assets/i18n.js"></script>
+<script src="assets/pixelart.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
