@@ -1,7 +1,3 @@
-/*!
- * i18n.js — 中／英／日三語字串
- * 與 CLIP STUDIO PAINT 插件版的 Strings_*.rci 對應，用詞刻意保持一致
- */
 (function (global) {
   'use strict';
 
@@ -32,7 +28,7 @@
       sectionView: '檢視',
       viewResult: '結果',
       viewOriginal: '原圖',
-      fitView: '重設位置大小',
+      fitView: '重設檢視',
       zoomLabel: '縮放',
       panHint: '左鍵拖曳平移 · 滾輪縮放 · 雙擊重設',
       keepTransparent: '保留透明部分',
@@ -51,20 +47,20 @@
         3: '中心點', 5: '對比優先', 6: '最暗', 7: '最亮'
       },
       samplingHints: {
-        8: '格內顏色分成兩群，取多數那群的平均。邊界最準，斜線與曲線的階梯最乾淨',
-        4: '亮度中位數所在的色。有網點、噪點、筆刷紋理的圖不會變髒',
-        2: '格內出現最多的粗量化色。最平坦，適合本來就是平塗的插圖',
-        0: '格內 alpha 加權平均。最接近馬賽克，邊界會混色',
-        1: '取亮度變異數最小的象限。格子壓在邊界上時會偏向其中一側而不是混色',
-        3: '直接取格子正中央那一個像素。最銳利，但細節會漏',
-        5: '取離格內平均亮度最遠的像素。細線、高光、瞳孔反光不會被平均掉',
-        6: '取格內最暗的像素。線稿縮小後不斷線，漫畫線稿優先用這個',
-        7: '取格內最亮的像素。適合深色底上的白線稿與發光特效'
+        8: '格內顏色分成兩群，取多數那群的平均。',
+        4: '亮度中位數所在的色。',
+        2: '格內出現最多的粗量化色。',
+        0: '格內 alpha 加權平均。',
+        1: '取亮度變異數最小的象限。',
+        3: '直接取格子正中央那一個像素。',
+        5: '取離格內平均亮度最遠的像素。',
+        6: '取格內最暗的像素。',
+        7: '取格內最亮的像素。'
       },
       paletteNames: { 0: '每通道色階', 1: '自適應' },
       paletteHints: {
-        0: '每個通道各切成等距色階。可預期、穩定',
-        1: 'median cut 從整張圖挑出指定色數。低色數時效果明顯較好'
+        0: '每個通道各切成等距色階。',
+        1: 'median cut 從整張圖挑出指定色數。'
       }
     },
 
@@ -113,20 +109,20 @@
         3: 'Center', 5: 'Contrast', 6: 'Darkest', 7: 'Brightest'
       },
       samplingHints: {
-        8: 'Splits each cell into two clusters and keeps the larger one. Cleanest edges on diagonals and curves',
-        4: 'The color at the median luminance. Keeps halftones, noise and brush texture from turning muddy',
-        2: 'The most frequent coarse color in the cell. Flattest result, best for flat-shaded art',
-        0: 'Alpha-weighted average. Closest to a mosaic; edges blend together',
-        1: 'Takes the quadrant with the lowest luminance variance, so cells on an edge pick a side instead of mixing',
-        3: 'Samples the single pixel at the center. Sharpest, but drops detail',
-        5: 'Takes the pixel furthest from the cell average. Thin lines and highlights survive',
-        6: 'Takes the darkest pixel. Line art stays unbroken — the go-to for inked drawings',
-        7: 'Takes the brightest pixel. Suits white line art on dark grounds and glow effects'
+        8: 'Splits each cell into two clusters and keeps the larger one.',
+        4: 'The color at the median luminance.',
+        2: 'The most frequent coarse color in the cell.',
+        0: 'Alpha-weighted average.',
+        1: 'Takes the quadrant with the lowest luminance variance.',
+        3: 'Samples the single pixel at the center.',
+        5: 'Takes the pixel furthest from the cell average.',
+        6: 'Takes the darkest pixel.',
+        7: 'Takes the brightest pixel.'
       },
       paletteNames: { 0: 'Per channel', 1: 'Adaptive' },
       paletteHints: {
-        0: 'Each channel is cut into evenly spaced steps. Predictable and stable',
-        1: 'Median cut picks the given number of colors from the whole image. Much better at low color counts'
+        0: 'Each channel is cut into evenly spaced steps.',
+        1: 'Median cut picks the given number of colors from the whole image.'
       }
     },
 
@@ -175,20 +171,20 @@
         3: '中心', 5: 'コントラスト優先', 6: '最暗色', 7: '最明色'
       },
       samplingHints: {
-        8: 'セル内の色を2群に分け、多数派の平均を採用します。境界が最も正確で、斜線や曲線が綺麗になります',
-        4: '輝度の中央値の色を採用します。網点・ノイズ・ブラシの質感が濁りません',
-        2: 'セル内で最も多い粗量子化色。最も平坦で、ベタ塗りのイラスト向きです',
-        0: 'アルファ加重平均。モザイクに最も近く、境界は混色します',
-        1: '輝度の分散が最小の象限を採用します。境界にかかったセルは混色せず片側に寄ります',
-        3: 'セル中央の1ピクセルをそのまま使います。最も鋭いが細部は落ちます',
-        5: 'セル平均から最も離れた画素を採用します。細線・ハイライト・瞳の反射が残ります',
-        6: 'セル内で最も暗い画素を採用します。線画が途切れません。漫画の線画向きです',
-        7: 'セル内で最も明るい画素を採用します。暗背景の白線画や発光表現に向きます'
+        8: 'セル内の色を2群に分け、多数派の平均を採用します。',
+        4: '輝度の中央値の色を採用します。',
+        2: 'セル内で最も多い粗量子化色。',
+        0: 'アルファ加重平均。',
+        1: '輝度の分散が最小の象限を採用します。',
+        3: 'セル中央の1ピクセルをそのまま使います。',
+        5: 'セル平均から最も離れた画素を採用します。',
+        6: 'セル内で最も暗い画素を採用します。',
+        7: 'セル内で最も明るい画素を採用します。'
       },
       paletteNames: { 0: 'チャンネル別階調', 1: '適応型' },
       paletteHints: {
-        0: '各チャンネルを等間隔の階調に分割します。予測しやすく安定します',
-        1: 'median cut で画像全体から指定色数を抽出します。少ない色数で効果が大きく出ます'
+        0: '各チャンネルを等間隔の階調に分割します。',
+        1: 'median cut で画像全体から指定色数を抽出します。'
       }
     }
   };
