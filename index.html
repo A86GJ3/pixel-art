@@ -30,51 +30,63 @@
 
 <main class="shell">
 
-  <!-- ============================ 舞台 ============================ -->
-  <section class="stage" aria-label="Preview">
-
-    <div class="dropzone" id="dropzone">
-      <input type="file" id="file" accept="image/*" hidden>
-      <div class="dropzone__inner">
-        <span class="dropzone__glyph" aria-hidden="true">
-          <span></span><span></span><span></span>
-          <span></span><span></span><span></span>
-          <span></span><span></span><span></span>
-        </span>
-        <p class="dropzone__title" data-i18n="dropTitle">拖曳圖片到這裡</p>
-        <p class="dropzone__hint" data-i18n="dropHint">或點擊選擇檔案 · 也可以直接貼上</p>
-        <p class="dropzone__formats mono" data-i18n="dropFormats">PNG · JPG · WEBP · GIF</p>
+  <!-- ==================== 畫布區：整個區域都是可平移縮放的視埠 ==================== -->
+  <section class="canvaspane">
+    <div class="stage" id="stage">
+      <!-- 平移與縮放作用在這一層 -->
+      <div class="board" id="board">
+        <canvas id="canvasResult" class="board__canvas"></canvas>
+        <canvas id="canvasSource" class="board__canvas" hidden></canvas>
       </div>
-    </div>
 
-    <div class="viewer" id="viewer" hidden>
-      <div class="viewer__frame" id="frame">
-        <canvas id="canvasResult" class="viewer__canvas"></canvas>
-        <canvas id="canvasSource" class="viewer__canvas viewer__canvas--source"></canvas>
-
-        <!-- 對照拉桿：本工具的核心互動，用來比較九種取樣演算法的差異 -->
-        <div class="wipe" id="wipe">
-          <input type="range" id="wipeRange" class="wipe__range" min="0" max="100" value="50"
-                 aria-label="Compare original and result">
-          <div class="wipe__line" aria-hidden="true"><span class="wipe__grip"></span></div>
-        </div>
-
-        <div class="viewer__badge viewer__badge--left mono" data-i18n="compareLeft">原圖</div>
-        <div class="viewer__badge viewer__badge--right mono" data-i18n="compareRight">結果</div>
-
-        <div class="busy" id="busy" hidden>
-          <div class="busy__bar"><span id="busyFill"></span></div>
-          <p class="busy__text mono" data-i18n="processing">處理中</p>
+      <div class="dropzone" id="dropzone">
+        <input type="file" id="file" accept="image/*" hidden>
+        <div class="dropzone__inner">
+          <span class="dropzone__glyph" aria-hidden="true">
+            <span></span><span></span><span></span>
+            <span></span><span></span><span></span>
+            <span></span><span></span><span></span>
+          </span>
+          <p class="dropzone__title" data-i18n="dropTitle">拖曳圖片到這裡</p>
+          <p class="dropzone__hint" data-i18n="dropHint">或點擊選擇檔案 · 也可以直接貼上</p>
+          <p class="dropzone__formats mono" data-i18n="dropFormats">PNG · JPG · WEBP · GIF</p>
         </div>
       </div>
 
-      <p class="readout mono" id="readout"></p>
+      <div class="busy" id="busy" hidden>
+        <div class="busy__bar"><span id="busyFill"></span></div>
+        <p class="busy__text mono" data-i18n="processing">處理中</p>
+      </div>
+
+      <p class="alert" id="alert" role="alert" hidden></p>
     </div>
 
-    <p class="alert" id="alert" role="alert" hidden></p>
+    <!-- 尺寸資訊獨立成一條狀態列，不跟著圖片走 -->
+    <div class="statusbar">
+      <p class="statusbar__main mono" id="readout"></p>
+      <p class="statusbar__hint" data-i18n="panHint">左鍵拖曳平移 · 滾輪縮放 · 雙擊重設</p>
+    </div>
   </section>
 
-  <!-- ============================ 控制列 ============================ -->
+  <!-- ==================== 畫布工具 ==================== -->
+  <aside class="tools" aria-label="Canvas">
+    <p class="tools__title" data-i18n="sectionView">檢視</p>
+
+    <button type="button" class="viewtoggle" id="compare" aria-pressed="true">
+      <span class="viewtoggle__dot" aria-hidden="true"></span>
+      <span id="compareLabel" data-i18n="viewResult">結果</span>
+    </button>
+
+    <button type="button" class="btn btn--ghost btn--block" id="fit" data-i18n="fitView">重設位置大小</button>
+
+    <div class="num num--block">
+      <label class="sr-only" for="zoomInput" data-i18n="zoomLabel">縮放</label>
+      <input type="number" id="zoomInput" min="15" max="4000" step="5" value="100" inputmode="numeric">
+      <em>%</em>
+    </div>
+  </aside>
+
+  <!-- ==================== 參數 ==================== -->
   <form class="rail" id="rail" autocomplete="off">
 
     <fieldset class="group">
@@ -88,7 +100,10 @@
       <div class="field">
         <div class="field__head">
           <label for="pixelSize" data-i18n="pixelSize">像素大小</label>
-          <output class="mono" id="pixelSizeOut">8</output>
+          <span class="num">
+            <input type="number" id="pixelSizeNum" min="1" max="64" step="1" value="8" inputmode="numeric">
+            <em>px</em>
+          </span>
         </div>
         <input type="range" id="pixelSize" min="1" max="64" step="1" value="8">
       </div>
@@ -114,15 +129,20 @@
       <div class="field" id="fieldLevels">
         <div class="field__head">
           <label for="colorLevels" data-i18n="colorLevels">色階數</label>
-          <output class="mono" id="colorLevelsOut">256</output>
+          <span class="num">
+            <input type="number" id="colorLevelsNum" min="2" max="256" step="1" value="256" inputmode="numeric">
+          </span>
         </div>
         <input type="range" id="colorLevels" min="2" max="256" step="1" value="256">
+        <p class="note" id="levelsNote" hidden></p>
       </div>
 
       <div class="field" id="fieldPaletteSize" hidden>
         <div class="field__head">
           <label for="paletteSize" data-i18n="paletteSize">調色盤色數</label>
-          <output class="mono" id="paletteSizeOut">8</output>
+          <span class="num">
+            <input type="number" id="paletteSizeNum" min="2" max="256" step="1" value="8" inputmode="numeric">
+          </span>
         </div>
         <input type="range" id="paletteSize" min="2" max="256" step="1" value="8">
       </div>
@@ -140,7 +160,9 @@
       <div class="field" id="fieldCutoff">
         <div class="field__head">
           <label for="alphaCutoff" data-i18n="alphaCutoff">透明臨界值</label>
-          <output class="mono" id="alphaCutoffOut">128</output>
+          <span class="num">
+            <input type="number" id="alphaCutoffNum" min="1" max="255" step="1" value="128" inputmode="numeric">
+          </span>
         </div>
         <input type="range" id="alphaCutoff" min="1" max="255" step="1" value="128">
       </div>
@@ -151,6 +173,13 @@
         <span class="check__label" data-i18n="downscale">縮小輸出</span>
       </label>
       <p class="note" data-i18n="downscaleHint">一格輸出成一個像素，直接存成小尺寸圖檔</p>
+
+      <label class="check">
+        <input type="checkbox" id="keepTransparent" checked>
+        <span class="check__box" aria-hidden="true"></span>
+        <span class="check__label" data-i18n="keepTransparent">保留透明部分</span>
+      </label>
+      <p class="note" data-i18n="keepTransparentHint">關閉時畫布會縮到緊貼實際存在的像素，切掉四周多餘的透明區域</p>
     </fieldset>
 
     <div class="actions">

@@ -38,7 +38,8 @@
     paletteSize: 8,
     hardAlpha: true,
     alphaCutoff: 128,
-    downscale: false
+    downscale: false,
+    keepTransparent: true
   };
 
   var LIMITS = {
@@ -601,11 +602,38 @@
     o.palette = o.palette | 0;
     o.hardAlpha = !!o.hardAlpha;
     o.downscale = !!o.downscale;
+    o.keepTransparent = !!o.keepTransparent;
     return o;
   }
 
   function cellCount(size, pixelSize) {
     return Math.max(1, Math.ceil(size / pixelSize));
+  }
+
+  // 取出所有不透明像素的外接矩形。整張全透明時回傳 null。
+  function opaqueBounds(data, width, height) {
+    var minX = width, minY = height, maxX = -1, maxY = -1;
+    for (var y = 0; y < height; y++) {
+      var p = y * width * 4 + 3;
+      for (var x = 0; x < width; x++, p += 4) {
+        if (data[p] === 0) continue;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+    if (maxX < 0) return null;
+    return { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
+  }
+
+  function cropTo(data, width, box) {
+    var out = new Uint8ClampedArray(box.w * box.h * 4);
+    for (var y = 0; y < box.h; y++) {
+      var from = ((box.y + y) * width + box.x) * 4;
+      out.set(data.subarray(from, from + box.w * 4), y * box.w * 4);
+    }
+    return out;
   }
 
   /**
@@ -705,12 +733,25 @@
         if (onProgress && (yy & 255) === 0) onProgress(0.85 + 0.15 * yy / outH);
       }
     }
+    // 不保留透明部分時，把畫布縮到緊貼實際存在的像素
+    var trimmed = false;
+    if (!o.keepTransparent) {
+      var box = opaqueBounds(dst, outW, outH);
+      // 整張全透明時裁切沒有意義，維持原尺寸
+      if (box && (box.w !== outW || box.h !== outH)) {
+        dst = cropTo(dst, outW, box);
+        outW = box.w;
+        outH = box.h;
+        trimmed = true;
+      }
+    }
     if (onProgress) onProgress(1);
 
     return {
       data: dst,
       width: outW,
       height: outH,
+      trimmed: trimmed,
       cellsX: cellsX,
       cellsY: cellsY,
       colorCount: usedCount
@@ -724,6 +765,7 @@
     LIMITS: LIMITS,
     process: process,
     cellCount: cellCount,
+    opaqueBounds: opaqueBounds,
     quantizeChannel: quantizeChannel,
     luminance: luminance,
     // 供離線比對測試使用，介面本身不會用到

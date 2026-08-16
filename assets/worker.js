@@ -34,7 +34,8 @@ self.onmessage = function (event) {
       height: result.height,
       cellsX: result.cellsX,
       cellsY: result.cellsY,
-      colorCount: result.colorCount
+      colorCount: result.colorCount,
+      trimmed: result.trimmed
     }, [result.data.buffer]);
   } catch (error) {
     self.postMessage({ type: 'error', token: token, message: String(error && error.message || error) });
